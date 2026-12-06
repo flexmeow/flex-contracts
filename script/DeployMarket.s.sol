@@ -19,8 +19,8 @@ import "forge-std/Script.sol";
 contract DeployMarket is Script {
 
     // Parameters
-    address public constant BORROW_TOKEN = address(0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48); // USDC
-    address public constant COLLATERAL_TOKEN = address(0x696d02Db93291651ED510704c9b286841d506987); // yvUSD
+    address public constant BORROW_TOKEN = address(0xa3931d71877C0E7a3148CB7Eb4463524FEc27fbD); // sUSDS
+    address public constant COLLATERAL_TOKEN = address(0x182863131F9a4630fF9E27830d945B1413e347E8); // yvUSDS-1
 
     // Deployed contracts
     ICatFactory public constant FACTORY = ICatFactory(0xfFc787AD990dA8f73dDA2B971Dce31C0D9d2501F);
@@ -36,18 +36,18 @@ contract DeployMarket is Script {
 
         vm.startBroadcast(_pk);
 
-        // Deploy a Morpho oracle for yvUSD/USDC (vault conversion only) and wrap it in the Flex adapter
+        // Deploy a Morpho oracle for yvUSDS-1/sUSDS (vault conversions only, both in USDS) and wrap it in the Flex adapter
         address _morphoOracle = MORPHO_ORACLE_FACTORY.createMorphoChainlinkOracleV2(
-            COLLATERAL_TOKEN, // baseVault: yvUSD
-            1e6, // baseVaultConversionSample
+            COLLATERAL_TOKEN, // baseVault: yvUSDS-1
+            1e18, // baseVaultConversionSample
             address(0), // baseFeed1
             address(0), // baseFeed2
-            6, // baseTokenDecimals: USDC
-            address(0), // quoteVault
-            1, // quoteVaultConversionSample
+            18, // baseTokenDecimals: USDS
+            BORROW_TOKEN, // quoteVault: sUSDS
+            1e18, // quoteVaultConversionSample
             address(0), // quoteFeed1
             address(0), // quoteFeed2
-            6, // quoteTokenDecimals: USDC
+            18, // quoteTokenDecimals: USDS
             bytes32(0) // salt
         );
         address _priceOracle = deployCode("morpho_oracle", abi.encode(_morphoOracle, BORROW_TOKEN, COLLATERAL_TOKEN));
@@ -59,11 +59,11 @@ contract DeployMarket is Script {
                 collateral_token: COLLATERAL_TOKEN,
                 price_oracle: _priceOracle,
                 minimum_debt: 500 * 10 ** IERC20Metadata(BORROW_TOKEN).decimals(), // 500 tokens
-                safe_collateral_ratio: 120, // 120%
-                minimum_collateral_ratio: 110, // 110%
-                max_penalty_collateral_ratio: 105, // 105%
+                safe_collateral_ratio: 106, // 106%
+                minimum_collateral_ratio: 104, // 104%
+                max_penalty_collateral_ratio: 102, // 102%
                 min_liquidation_fee: 50, // 0.5%
-                max_liquidation_fee: 500, // 5%
+                max_liquidation_fee: 200, // 2%
                 upfront_interest_period: 1 days,
                 interest_rate_adj_cooldown: 7 days,
                 repay_cooldown: 10 minutes,
